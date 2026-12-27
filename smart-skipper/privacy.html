@@ -14,24 +14,63 @@
     th, td { border: 1px solid #ddd; padding: 0.5rem 0.75rem; text-align: left; }
     th { background: #f5f5f5; }
     blockquote { margin: 1rem 0; padding: 1rem 1.5rem; background: #f9f9f9; border-left: 4px solid #ccc; font-style: italic; color: #555; }
-    .footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; font-size: 0.85rem; color: #888; }
+    .footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; font-size: 0.85rem; color: #666; }
+    .lang { display: flex; gap: 0.5rem; justify-content: flex-end; }
+    .lang button { font: inherit; font-size: 0.9rem; min-height: 2.25rem; padding: 0.25rem 0.75rem; border: 1px solid #767676; border-radius: 6px; background: #fff; color: #333; cursor: pointer; }
+    .lang button[aria-pressed="true"] { background: #333; border-color: #333; color: #fff; }
+    html[lang="en"] main[lang="ko"], html[lang="ko"] main[lang="en"] { display: none; }
+    main[lang="ko"] { word-break: keep-all; }
+    table { overflow-wrap: anywhere; }
   </style>
+  <script>
+    // 고른 언어가 있으면 그대로 쓰고 없으면 브라우저 언어를 따른다. 한국어가 아니면 영어.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('smart-skipper-privacy-lang'); } catch (e) {}
+      var lang = saved === 'ko' || saved === 'en' ? saved : (/^ko\b/i.test(navigator.language) ? 'ko' : 'en');
+      function show(next) {
+        document.documentElement.lang = next;
+        document.title = next === 'ko' ? 'Smart Skipper 개인정보처리방침' : 'Smart Skipper - Privacy Policy';
+        document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.value === next)); });
+      }
+      show(lang);
+      document.addEventListener('DOMContentLoaded', function () {
+        show(lang);
+        document.querySelector('.lang').addEventListener('click', function (e) {
+          if (e.target.tagName !== 'BUTTON') return;
+          lang = e.target.value;
+          show(lang);
+          try { localStorage.setItem('smart-skipper-privacy-lang', lang); } catch (err) {}
+        });
+      });
+    })();
+  </script>
 </head>
 <body>
+  <div class="lang" role="group" aria-label="Language / 언어">
+    <button type="button" value="en" lang="en" aria-pressed="true">English</button>
+    <button type="button" value="ko" lang="ko" aria-pressed="false">한국어</button>
+  </div>
+
+  <main lang="en">
   <h1>Smart Skipper Privacy Policy</h1>
-  <p class="updated">Last updated: 2026-03-02</p>
+  <p class="updated">Last updated: 2026-12-27</p>
 
   <p>Smart Skipper ("this extension") respects your privacy and processes only the minimum data necessary.</p>
 
   <h2>1. Information We Collect and Store</h2>
-  <p>This extension stores only the following settings data <strong>locally in your browser</strong> (Chrome <code>storage.sync</code>).</p>
+  <p>This extension stores only the following settings data in <strong>your browser</strong> through Chrome <code>storage.sync</code>. If Chrome sync is turned on, Chrome also saves these settings to your Google Account and copies them to your other synced devices.</p>
   <table>
     <thead><tr><th>Data</th><th>Purpose</th></tr></thead>
     <tbody>
+      <tr><td>Extension on/off</td><td>Remember whether the extension is enabled</td></tr>
       <tr><td>Keyboard shortcuts (prev/next keys)</td><td>Custom key bindings</td></tr>
       <tr><td>Maximum skip interval</td><td>Limit for skipping silent sections (seconds)</td></tr>
       <tr><td>Skip notification toggle</td><td>Toast notification on/off</td></tr>
-      <tr><td>Notification style, size, position</td><td>UI preferences</td></tr>
+      <tr><td>Notification style, size, position, snapping</td><td>UI preferences</td></tr>
+      <tr><td>Subtitle overlay toggle</td><td>Subtitle overlay on/off (Netflix only)</td></tr>
+      <tr><td>Subtitle shadow toggle</td><td>Subtitle shadow on/off (Disney+ only)</td></tr>
+      <tr><td>Key-hold mode and interval</td><td>Behavior while a skip key is held down</td></tr>
       <tr><td>Frame step rate (FPS)</td><td>24 or 30 fps</td></tr>
       <tr><td>Override other extensions</td><td>Key conflict prevention</td></tr>
       <tr><td>UI language</td><td>Korean / English</td></tr>
@@ -41,9 +80,11 @@
 
   <h2>2. Data Storage and Transmission</h2>
   <ul>
-    <li><strong>Storage:</strong> All settings are stored exclusively in <code>chrome.storage.sync</code>.</li>
-    <li><strong>Transmission:</strong> This extension does <strong>not transmit any settings data to external servers</strong>.</li>
+    <li><strong>Storage:</strong> All settings are stored only in <code>chrome.storage.sync</code>.</li>
+    <li><strong>Chrome sync:</strong> When Chrome sync is on, Google transfers and stores these settings as part of your Chrome sync data. You can turn this off in Chrome settings. The extension developer cannot access this data.</li>
+    <li><strong>Transmission:</strong> Apart from Chrome sync, this extension does <strong>not send settings data to any server</strong>. The developer does not run a server for this extension.</li>
     <li><strong>Netflix:</strong> On Netflix pages, the extension fetches subtitle files (WebVTT) from Netflix CDN to calculate subtitle timing. This data is processed locally in the browser and is never sent to any extension server.</li>
+    <li><strong>Disney+:</strong> On Disney+ playback pages, the extension reads the subtitle address from the playback information and fetches subtitle files (WebVTT) from the Disney CDN to calculate subtitle timing. This data is processed only inside the browser and is never stored or sent anywhere.</li>
   </ul>
 
   <h2>3. Permissions and Their Purpose</h2>
@@ -51,8 +92,10 @@
     <thead><tr><th>Permission</th><th>Purpose</th></tr></thead>
     <tbody>
       <tr><td><code>storage</code></td><td>Save and load user settings</td></tr>
-      <tr><td><code>activeTab</code></td><td>Communicate with Netflix tabs</td></tr>
+      <tr><td><code>activeTab</code></td><td>Communicate with Netflix and Disney+ tabs</td></tr>
+      <tr><td><code>sidePanel</code></td><td>Pin the settings screen to the side panel</td></tr>
       <tr><td><code>host_permissions: netflix.com</code></td><td>Provide skip functionality on Netflix pages</td></tr>
+      <tr><td><code>host_permissions: www.disneyplus.com</code></td><td>Provide skip functionality on Disney+ pages</td></tr>
     </tbody>
   </table>
 
@@ -63,6 +106,63 @@
   <h2>5. Contact</h2>
   <p>For questions about this privacy policy, please reach out through the Chrome Web Store listing or the extension developer account.</p>
 
-  <p class="footer">Netflix is a registered trademark of Netflix, Inc. This extension is not affiliated with, endorsed by, or sponsored by Netflix.</p>
+  <p class="footer">Netflix is a registered trademark of Netflix, Inc. Disney+ is a trademark of Disney Enterprises, Inc. This extension is not affiliated with, endorsed by, or sponsored by Netflix or Disney.</p>
+  </main>
+
+  <main lang="ko">
+  <h1>Smart Skipper 개인정보처리방침</h1>
+  <p class="updated">최종 수정일: 2026-12-27</p>
+  <p>Smart Skipper("이 확장 프로그램")는 사용자 개인정보를 존중하며 최소한의 데이터만 처리합니다.</p>
+
+  <h2>1. 수집하고 저장하는 정보</h2>
+  <p>이 확장 프로그램은 다음 설정 데이터만 Chrome <code>storage.sync</code>를 통해 <strong>사용자 브라우저</strong>에 저장합니다. Chrome 동기화가 켜져 있으면 Chrome이 이 설정을 사용자의 Google 계정에도 저장하고 동기화된 다른 기기로 복사합니다.</p>
+  <table>
+    <thead><tr><th>데이터</th><th>용도</th></tr></thead>
+    <tbody>
+      <tr><td>확장 켜기/끄기</td><td>사용 여부 기억</td></tr>
+      <tr><td>단축키 (이전/다음 키)</td><td>사용자 지정 키바인드</td></tr>
+      <tr><td>최대 스킵 간격</td><td>공백 구간 스킵 제한(초)</td></tr>
+      <tr><td>스킵 알림 표시 여부</td><td>토스트 알림 on/off</td></tr>
+      <tr><td>알림 스타일, 크기, 위치, 자석 맞춤</td><td>UI 환경설정</td></tr>
+      <tr><td>자막 오버레이 표시 여부</td><td>자막 오버레이 on/off (넷플릭스 전용)</td></tr>
+      <tr><td>자막 그림자 사용 여부</td><td>자막 그림자 on/off (디즈니+ 전용)</td></tr>
+      <tr><td>키 홀드 방식과 간격</td><td>스킵 키를 누르고 있을 때의 동작</td></tr>
+      <tr><td>프레임 스텝 기준(FPS)</td><td>24 또는 30 fps</td></tr>
+      <tr><td>다른 확장 프로그램 덮어쓰기 여부</td><td>키 충돌 방지</td></tr>
+      <tr><td>UI 언어</td><td>한국어/영어</td></tr>
+    </tbody>
+  </table>
+  <p>이 설정들은 <strong>개인을 식별할 수 없는</strong> 기능 설정이며, 비밀번호, 이메일, 시청 기록 등 개인정보는 수집하지 않습니다.</p>
+
+  <h2>2. 데이터 저장 위치 및 전송</h2>
+  <ul>
+    <li><strong>저장</strong>: 모든 설정은 <code>chrome.storage.sync</code>에만 저장됩니다.</li>
+    <li><strong>Chrome 동기화</strong>: 동기화가 켜져 있으면 Google이 이 설정을 Chrome 동기화 데이터로 전송하고 보관합니다. Chrome 설정에서 끌 수 있습니다. 개발자는 이 데이터를 볼 수 없습니다.</li>
+    <li><strong>전송</strong>: Chrome 동기화를 빼면 이 확장 프로그램은 설정 데이터를 <strong>어떤 서버로도 보내지 않습니다</strong>. 개발자가 운영하는 서버도 없습니다.</li>
+    <li><strong>넷플릭스</strong>: 넷플릭스 페이지에서 자막 타이밍을 계산하기 위해 자막 파일(WebVTT)을 넷플릭스 CDN에서 가져오지만, 해당 데이터는 확장 프로그램 서버로 전송되지 않고 브라우저에서만 사용됩니다.</li>
+    <li><strong>디즈니+</strong>: 디즈니+ 재생 페이지에서 자막 타이밍을 계산하기 위해 재생 정보에 담긴 자막 주소를 읽고 자막 파일(WebVTT)을 디즈니 CDN에서 가져옵니다. 이 데이터는 브라우저 안에서만 처리하며 저장하거나 외부로 보내지 않습니다.</li>
+  </ul>
+
+  <h2>3. 권한 및 사용 목적</h2>
+  <table>
+    <thead><tr><th>권한</th><th>사용 목적</th></tr></thead>
+    <tbody>
+      <tr><td><code>storage</code></td><td>사용자 설정 저장/로드</td></tr>
+      <tr><td><code>activeTab</code></td><td>넷플릭스와 디즈니+ 탭과의 메시지 통신</td></tr>
+      <tr><td><code>sidePanel</code></td><td>설정 화면을 옆 창에 고정</td></tr>
+      <tr><td><code>host_permissions: netflix.com</code></td><td>넷플릭스 페이지에서 스킵 기능 제공</td></tr>
+      <tr><td><code>host_permissions: www.disneyplus.com</code></td><td>디즈니+ 페이지에서 스킵 기능 제공</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Chrome Web Store 정책 준수</h2>
+  <p>이 확장 프로그램은 Chrome Web Store 사용자 데이터 정책 및 Limited Use 요건을 준수합니다. 수집하고 저장하는 데이터는 <strong>단일 목적</strong>(자막 기반 스킵 기능 제공)에만 사용됩니다.</p>
+  <blockquote>"The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements."</blockquote>
+
+  <h2>5. 문의</h2>
+  <p>개인정보처리방침에 대한 문의는 <a href="https://chromewebstore.google.com/">Chrome Web Store 리스팅</a> 또는 확장 프로그램 개발자 계정을 통해 연락해 주세요.</p>
+
+  <p class="footer">Netflix는 Netflix, Inc.의 등록 상표입니다. Disney+는 Disney Enterprises, Inc.의 상표입니다. 이 확장 프로그램은 Netflix 및 Disney와 제휴, 승인, 후원 관계가 없습니다.</p>
+  </main>
 </body>
 </html>
